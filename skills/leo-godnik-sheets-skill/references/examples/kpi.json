@@ -1,0 +1,93 @@
+{
+  "title": "Показатели компании",
+  "subtitle": "2026 год",
+  "style": "sage",
+  "target": "google",
+  "demo": true,
+  "charts": true,
+  "kpi": true,
+  "currency": "₽",
+  "lang": "ru",
+  "blocks": [
+    {
+      "type": "kpi",
+      "items": [
+        {"label": "Выручка", "value": "=total(months.fact)", "format": "money"},
+        {"label": "Новые клиенты", "value": "=total(months.clients)", "format": "int"},
+        {"label": "Средний чек", "value": "=ratio(months.fact,months.clients)", "format": "money"},
+        {"label": "Выполнение плана", "value": "=ratio(months.fact,months.plan)", "format": "percent"}
+      ]
+    },
+    {
+      "type": "row",
+      "blocks": [
+        {
+          "type": "chart",
+          "chart": "bar",
+          "title": "Выручка: план и факт",
+          "table": "months",
+          "x": "month",
+          "y": ["plan", "fact"]
+        },
+        {
+          "type": "chart",
+          "chart": "doughnut",
+          "title": "Каналы продаж",
+          "table": "channels",
+          "x": "name",
+          "y": ["revenue"]
+        }
+      ]
+    },
+    {
+      "type": "chart",
+      "chart": "line",
+      "title": "Новые клиенты по месяцам",
+      "table": "months",
+      "x": "month",
+      "y": ["clients"]
+    },
+    {
+      "type": "table",
+      "id": "months",
+      "title": "Показатели по месяцам",
+      "total": true,
+      "columns": [
+        {"key": "month", "title": "Месяц", "format": "text"},
+        {"key": "plan", "title": "План", "format": "money"},
+        {"key": "fact", "title": "Факт", "format": "money"},
+        {"key": "diff", "title": "Отклонение", "format": "delta", "formula": "{fact}-{plan}"},
+        {"key": "clients", "title": "Клиенты", "format": "int"},
+        {"key": "check", "title": "Средний чек", "format": "money", "formula": "{fact}/{clients}"}
+      ],
+      "rows": [
+        ["Январь", 1400000, 1480000, 64],
+        ["Февраль", 1500000, 1455000, 62],
+        ["Март", 1600000, 1720000, 75],
+        ["Апрель", 1600000, 1610000, 70],
+        ["Май", 1700000, 1690000, 73],
+        ["Июнь", 1700000, 1760000, 76],
+        ["Июль", 1600000, 1580000, 69],
+        ["Август", 1650000, 1640000, 71],
+        ["Сентябрь", 1800000, 1830000, 79],
+        ["Октябрь", 1900000, 1910000, 82],
+        ["Ноябрь", 2000000, 1985000, 85],
+        ["Декабрь", 2200000, 2240000, 96]
+      ]
+    },
+    {
+      "type": "table",
+      "id": "channels",
+      "title": "Каналы продаж",
+      "sheet": "data",
+      "total": true,
+      "columns": [
+        {"key": "name", "title": "Канал", "format": "text"},
+        {"key": "revenue", "title": "Выручка", "format": "money"},
+        {"key": "clients", "title": "Клиенты", "format": "int"},
+        {"key": "check", "title": "Средний чек", "format": "money", "formula": "{revenue}/{clients}"}
+      ],
+      "rows": [["Сайт", 9820000, 397], ["Партнёры", 5850000, 244], ["Реклама", 3140000, 171], ["Другое", 2090000, 90]]
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "title": "Отчёт о продажах",
+  "subtitle": "2026 год",
+  "style": "fintech",
+  "target": "google",
+  "demo": true,
+  "charts": true,
+  "kpi": true,
+  "currency": "₽",
+  "lang": "ru",
+  "blocks": [
+    {
+      "type": "kpi",
+      "items": [
+        {"label": "Выручка", "value": "=total(sales.fact)", "format": "money"},
+        {"label": "Клиенты", "value": "=total(sales.clients)", "format": "int"},
+        {"label": "Средний чек", "value": "=ratio(sales.fact,sales.clients)", "format": "money"},
+        {"label": "Выполнение плана", "value": "=ratio(sales.fact,sales.plan)", "format": "percent"}
+      ]
+    },
+    {
+      "type": "row",
+      "blocks": [
+        {
+          "type": "chart",
+          "chart": "bar",
+          "title": "Выручка: план и факт",
+          "table": "sales",
+          "x": "month",
+          "y": ["plan", "fact"]
+        },
+        {
+          "type": "chart",
+          "chart": "doughnut",
+          "title": "Выручка по каналам",
+          "table": "channels",
+          "x": "name",
+          "y": ["revenue"]
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "blocks": [
+        {
+          "type": "chart",
+          "chart": "line",
+          "title": "Средний чек по месяцам",
+          "table": "sales",
+          "x": "month",
+          "y": ["check"]
+        },
+        {
+          "type": "chart",
+          "chart": "bar",
+          "title": "Выручка по менеджерам",
+          "table": "managers",
+          "x": "name",
+          "y": ["revenue"]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "id": "sales",
+      "title": "План и факт по месяцам",
+      "total": true,
+      "columns": [
+        {"key": "month", "title": "Месяц", "format": "text"},
+        {"key": "plan", "title": "План", "format": "money"},
+        {"key": "fact", "title": "Факт", "format": "money"},
+        {"key": "diff", "title": "Отклонение", "format": "delta", "formula": "{fact}-{plan}"},
+        {"key": "done", "title": "Выполнение", "format": "percent", "formula": "{fact}/{plan}"},
+        {"key": "clients", "title": "Клиенты", "format": "int"},
+        {"key": "check", "title": "Средний чек", "format": "money", "formula": "{fact}/{clients}"}
+      ],
+      "rows": [
+        ["Январь", 2100000, 2180000, 86],
+        ["Февраль", 2200000, 2130000, 82],
+        ["Март", 2500000, 2640000, 101],
+        ["Апрель", 2450000, 2490000, 94],
+        ["Май", 2600000, 2570000, 97],
+        ["Июнь", 2700000, 2810000, 104],
+        ["Июль", 2400000, 2360000, 88],
+        ["Август", 2500000, 2550000, 95],
+        ["Сентябрь", 2850000, 2930000, 108],
+        ["Октябрь", 3000000, 3080000, 112],
+        ["Ноябрь", 3200000, 3150000, 114],
+        ["Декабрь", 3600000, 3790000, 135]
+      ]
+    },
+    {
+      "type": "row",
+      "blocks": [
+        {
+          "type": "table",
+          "id": "channels",
+          "title": "Каналы",
+          "total": true,
+          "columns": [
+            {"key": "name", "title": "Канал", "format": "text"},
+            {"key": "revenue", "title": "Выручка", "format": "money"},
+            {"key": "clients", "title": "Клиенты", "format": "int"}
+          ],
+          "rows": [
+            ["Сайт", 13730000, 486],
+            ["Маркетплейсы", 10130000, 438],
+            ["Партнёры", 5560000, 170],
+            ["Прямые продажи", 3260000, 122]
+          ]
+        },
+        {
+          "type": "table",
+          "id": "managers",
+          "title": "Менеджеры",
+          "total": true,
+          "columns": [
+            {"key": "name", "title": "Менеджер", "format": "text"},
+            {"key": "revenue", "title": "Выручка", "format": "money"},
+            {"key": "clients", "title": "Клиенты", "format": "int"}
+          ],
+          "rows": [
+            ["Анна Соколова", 11110000, 401],
+            ["Игорь Белов", 8820000, 340],
+            ["Мария Кузнецова", 7520000, 268],
+            ["Олег Романов", 5230000, 207]
+          ]
+        }
+      ]
+    }
+  ]
+}

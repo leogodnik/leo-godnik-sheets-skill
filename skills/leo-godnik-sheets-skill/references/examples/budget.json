@@ -1,0 +1,96 @@
+{
+  "title": "Семейный бюджет",
+  "subtitle": "Ноябрь 2026",
+  "style": "blocks",
+  "target": "google",
+  "demo": true,
+  "charts": true,
+  "kpi": true,
+  "currency": "₽",
+  "lang": "ru",
+  "blocks": [
+    {
+      "type": "kpi",
+      "items": [
+        {"label": "Доходы", "value": "=total(income.fact)", "format": "money"},
+        {"label": "Расходы", "value": "=total(costs.fact)", "format": "money"},
+        {"label": "Накопления", "value": "=total(savings.fact)", "format": "money"},
+        {"label": "Доля накоплений", "value": "=ratio(savings.fact,income.fact)", "format": "percent"}
+      ]
+    },
+    {
+      "type": "row",
+      "blocks": [
+        {
+          "type": "chart",
+          "chart": "bar",
+          "title": "Расходы: план и факт",
+          "table": "costs",
+          "x": "name",
+          "y": ["plan", "fact"]
+        },
+        {
+          "type": "chart",
+          "chart": "doughnut",
+          "title": "Источники доходов",
+          "table": "income",
+          "x": "name",
+          "y": ["fact"]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "id": "costs",
+      "title": "Расходы",
+      "total": true,
+      "columns": [
+        {"key": "name", "title": "Категория", "format": "text"},
+        {"key": "plan", "title": "План", "format": "money"},
+        {"key": "fact", "title": "Факт", "format": "money"},
+        {"key": "diff", "title": "Разница", "format": "delta", "formula": "{plan}-{fact}"}
+      ],
+      "rows": [
+        ["Жильё", 60000, 58000],
+        ["Продукты", 45000, 47500],
+        ["Транспорт", 20000, 18000],
+        ["Здоровье", 10000, 7500],
+        ["Образование", 12000, 12000],
+        ["Отдых", 15000, 16500],
+        ["Подписки", 3000, 2500],
+        ["Другое", 8000, 6500]
+      ]
+    },
+    {
+      "type": "row",
+      "blocks": [
+        {
+          "type": "table",
+          "id": "income",
+          "title": "Доходы",
+          "total": true,
+          "columns": [
+            {"key": "name", "title": "Источник", "format": "text"},
+            {"key": "plan", "title": "План", "format": "money"},
+            {"key": "fact", "title": "Факт", "format": "money"},
+            {"key": "diff", "title": "Разница", "format": "delta", "formula": "{fact}-{plan}"}
+          ],
+          "rows": [["Зарплата", 200000, 200000], ["Подработка", 30000, 35000], ["Проценты и кешбэк", 10000, 10000]]
+        },
+        {
+          "type": "table",
+          "id": "savings",
+          "title": "Накопления",
+          "total": true,
+          "columns": [
+            {"key": "name", "title": "Цель", "format": "text"},
+            {"key": "plan", "title": "План", "format": "money"},
+            {"key": "fact", "title": "Факт", "format": "money"},
+            {"key": "diff", "title": "Разница", "format": "delta", "formula": "{fact}-{plan}"}
+          ],
+          "rows": [["Подушка", 30000, 30000], ["Отпуск", 15000, 15000], ["Ремонт", 15000, 12000]]
+        }
+      ]
+    }
+  ]
+}

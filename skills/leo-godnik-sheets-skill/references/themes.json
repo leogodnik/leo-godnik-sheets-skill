@@ -1,0 +1,452 @@
+{
+  "order": [
+    "sage",
+    "corp",
+    "blocks",
+    "lavender",
+    "peach",
+    "serif",
+    "powder",
+    "midnight",
+    "fintech",
+    "tangerine",
+    "dash_light",
+    "dash_dark"
+  ],
+  "themes": {
+    "sage": {
+      "description": "Спокойный зелёный: плашки показателей и полосы разделов.",
+      "font_note": "Inter, жирный заголовок прописными",
+      "font": "Inter",
+      "title_style": "band",
+      "spaced": false,
+      "colors": {
+        "page": "#F6F5F0",
+        "band": "#4F7C73",
+        "band_ink": "#FFFFFF",
+        "section": [
+          "#567E75",
+          "#567E75",
+          "#567E75"
+        ],
+        "section_ink": "#FFFFFF",
+        "tint": [
+          "#E4ECE8",
+          "#E4ECE8",
+          "#E4ECE8"
+        ],
+        "tile": "#DCE7E2",
+        "tile_ink": "#23483F",
+        "ink": "#2B3D38",
+        "muted": "#586964",
+        "line": "#D5DDD8",
+        "chart": [
+          "#2F6F66",
+          "#5FA293",
+          "#A5CFC2",
+          "#D6E8E1"
+        ],
+        "positive": "#2F6F66",
+        "negative": "#A94E38"
+      }
+    },
+    "corp": {
+      "description": "Бирюзовый с фиолетовым: два сильных цвета, контрастные блоки.",
+      "font_note": "Inter, жирный заголовок",
+      "font": "Inter",
+      "title_style": "plain",
+      "spaced": false,
+      "colors": {
+        "page": "#FFFFFF",
+        "band": "#5B4B9A",
+        "band_ink": "#FFFFFF",
+        "section": [
+          "#13817A",
+          "#5B4B9A",
+          "#13817A"
+        ],
+        "section_ink": "#FFFFFF",
+        "tint": [
+          "#DDF3F1",
+          "#E8E4F5",
+          "#DDF3F1"
+        ],
+        "tile": "#5B4B9A",
+        "tile_ink": "#FFFFFF",
+        "ink": "#2A2840",
+        "muted": "#66637C",
+        "line": "#E0DFEA",
+        "chart": [
+          "#5B4B9A",
+          "#14A098",
+          "#4C7FD1",
+          "#A79BD6"
+        ],
+        "positive": "#11736D",
+        "negative": "#B53A53"
+      }
+    },
+    "blocks": {
+      "description": "Тёмно-зелёный заголовок, у каждого раздела свой цвет.",
+      "font_note": "Inter, жирный заголовок",
+      "font": "Inter",
+      "title_style": "plain",
+      "spaced": false,
+      "colors": {
+        "page": "#FFFFFF",
+        "band": "#17482F",
+        "band_ink": "#FFFFFF",
+        "section": [
+          "#2E6B4A",
+          "#1F6A8C",
+          "#976E1B"
+        ],
+        "section_ink": "#FFFFFF",
+        "tint": [
+          "#D9EBDF",
+          "#D5E8F1",
+          "#F8E9C4"
+        ],
+        "tile": "#F3F6F4",
+        "tile_ink": "#17482F",
+        "ink": "#22302A",
+        "muted": "#5C6862",
+        "line": "#DDE3DF",
+        "chart": [
+          "#3B7FC4",
+          "#E2574C",
+          "#F2B632",
+          "#4FA36B"
+        ],
+        "positive": "#267449",
+        "negative": "#BB3327"
+      }
+    },
+    "lavender": {
+      "description": "Мягкий сиреневый: нежные оттенки, аккуратные таблицы.",
+      "font_note": "Inter, жирный заголовок",
+      "font": "Inter",
+      "title_style": "block",
+      "spaced": false,
+      "colors": {
+        "page": "#FFFFFF",
+        "band": "#8663C0",
+        "band_ink": "#FFFFFF",
+        "section": [
+          "#E3D8F2",
+          "#E3D8F2",
+          "#E3D8F2"
+        ],
+        "section_ink": "#54437A",
+        "tint": [
+          "#F1ECF8",
+          "#F1ECF8",
+          "#F1ECF8"
+        ],
+        "tile": "#F1ECF8",
+        "tile_ink": "#54437A",
+        "ink": "#3D3550",
+        "muted": "#6E6682",
+        "line": "#E4DEEE",
+        "chart": [
+          "#8D6CC0",
+          "#AE93D6",
+          "#CDBBE8",
+          "#E7DEF4"
+        ],
+        "positive": "#6E55A0",
+        "negative": "#AA4975"
+      }
+    },
+    "peach": {
+      "description": "Тёплый персиковый: мягкие, домашние оттенки.",
+      "font_note": "Inter, жирный заголовок",
+      "font": "Inter",
+      "title_style": "block",
+      "spaced": false,
+      "colors": {
+        "page": "#FFFFFF",
+        "band": "#CB4A27",
+        "band_ink": "#FFFFFF",
+        "section": [
+          "#F9DCCF",
+          "#F9DCCF",
+          "#F9DCCF"
+        ],
+        "section_ink": "#8A3F27",
+        "tint": [
+          "#FDF0E9",
+          "#FDF0E9",
+          "#FDF0E9"
+        ],
+        "tile": "#FDF0E9",
+        "tile_ink": "#8A3F27",
+        "ink": "#4A322A",
+        "muted": "#806960",
+        "line": "#F3E2DA",
+        "chart": [
+          "#E07A5F",
+          "#EDA08A",
+          "#F5C4B4",
+          "#FBE3DA"
+        ],
+        "positive": "#37785D",
+        "negative": "#C0422D"
+      }
+    },
+    "serif": {
+      "description": "Голубовато-сиреневый: много воздуха, подписи прописными.",
+      "font_note": "Inter, крупный заголовок обычной толщины",
+      "font": "Inter",
+      "title_style": "serif",
+      "spaced": true,
+      "colors": {
+        "page": "#FFFFFF",
+        "band": "#D5D9FB",
+        "band_ink": "#2C2C3A",
+        "section": [
+          "#D5D9FB",
+          "#D5D9FB",
+          "#D5D9FB"
+        ],
+        "section_ink": "#2C2C3A",
+        "tint": [
+          "#F1F2FE",
+          "#F1F2FE",
+          "#F1F2FE"
+        ],
+        "tile": "#FFFFFF",
+        "tile_ink": "#2C2C3A",
+        "ink": "#2C2C3A",
+        "muted": "#6B6C7F",
+        "line": "#E2E3F2",
+        "chart": [
+          "#AEB5F7",
+          "#C9C3F4",
+          "#E0D9F7",
+          "#EEF0FD"
+        ],
+        "positive": "#4D57C8",
+        "negative": "#A8527E"
+      }
+    },
+    "powder": {
+      "description": "Пудрово-розовый: нежный и дорогой, подписи прописными.",
+      "font_note": "Inter, крупный заголовок обычной толщины",
+      "font": "Inter",
+      "title_style": "serif",
+      "spaced": true,
+      "colors": {
+        "page": "#FFFFFF",
+        "band": "#EBCFD5",
+        "band_ink": "#3A2A2E",
+        "section": [
+          "#EBCFD5",
+          "#EBCFD5",
+          "#EBCFD5"
+        ],
+        "section_ink": "#3A2A2E",
+        "tint": [
+          "#FAF0F2",
+          "#FAF0F2",
+          "#FAF0F2"
+        ],
+        "tile": "#FFFFFF",
+        "tile_ink": "#3A2A2E",
+        "ink": "#3A2A2E",
+        "muted": "#7C686D",
+        "line": "#F0E2E5",
+        "chart": [
+          "#C98A99",
+          "#DDB0BB",
+          "#EBCFD5",
+          "#F6E8EB"
+        ],
+        "positive": "#4A7756",
+        "negative": "#B0413E"
+      }
+    },
+    "midnight": {
+      "description": "Тёмно-синий с золотом: солидный, подписи прописными.",
+      "font_note": "Inter, крупный заголовок обычной толщины",
+      "font": "Inter",
+      "title_style": "serif",
+      "spaced": true,
+      "colors": {
+        "page": "#FFFFFF",
+        "band": "#16264A",
+        "band_ink": "#FFFFFF",
+        "section": [
+          "#16264A",
+          "#16264A",
+          "#16264A"
+        ],
+        "section_ink": "#FFFFFF",
+        "tint": [
+          "#F4F0E4",
+          "#F4F0E4",
+          "#F4F0E4"
+        ],
+        "tile": "#16264A",
+        "tile_ink": "#FFFFFF",
+        "ink": "#16264A",
+        "muted": "#626B84",
+        "line": "#E2E4EC",
+        "chart": [
+          "#16264A",
+          "#B8923A",
+          "#7C8BAE",
+          "#D9CFB4"
+        ],
+        "positive": "#2F6B57",
+        "negative": "#B0413E"
+      }
+    },
+    "fintech": {
+      "description": "Ярко-синий: крупные цифры, чистый белый фон.",
+      "font_note": "Inter, жирный заголовок",
+      "font": "Inter",
+      "title_style": "plain",
+      "spaced": false,
+      "colors": {
+        "page": "#FFFFFF",
+        "band": "#3D5AFE",
+        "band_ink": "#FFFFFF",
+        "section": [
+          "#3D5AFE",
+          "#3D5AFE",
+          "#3D5AFE"
+        ],
+        "section_ink": "#FFFFFF",
+        "tint": [
+          "#EEF1FF",
+          "#EEF1FF",
+          "#EEF1FF"
+        ],
+        "tile": "#EEF1FF",
+        "tile_ink": "#2F49DB",
+        "ink": "#1B2559",
+        "muted": "#606B9A",
+        "line": "#E3E7F7",
+        "chart": [
+          "#3D5AFE",
+          "#7F93FF",
+          "#B6C2FF",
+          "#DDE3FF"
+        ],
+        "positive": "#2F49DB",
+        "negative": "#CF2E48"
+      }
+    },
+    "tangerine": {
+      "description": "Сочный оранжевый: энергичный, крупные цифры на белом.",
+      "font_note": "Inter, жирный заголовок",
+      "font": "Inter",
+      "title_style": "plain",
+      "spaced": false,
+      "colors": {
+        "page": "#FFFFFF",
+        "band": "#CF450E",
+        "band_ink": "#FFFFFF",
+        "section": [
+          "#CF450E",
+          "#CF450E",
+          "#CF450E"
+        ],
+        "section_ink": "#FFFFFF",
+        "tint": [
+          "#FFF0E6",
+          "#FFF0E6",
+          "#FFF0E6"
+        ],
+        "tile": "#FFF0E6",
+        "tile_ink": "#C2410C",
+        "ink": "#3B2417",
+        "muted": "#836858",
+        "line": "#F6E3D6",
+        "chart": [
+          "#E8590C",
+          "#F59A5B",
+          "#F9C39C",
+          "#FDE3D0"
+        ],
+        "positive": "#2C7D55",
+        "negative": "#C92A2A"
+      }
+    },
+    "dash_light": {
+      "description": "Светлая панель: белые карточки на сером фоне, бирюза, индиго и фуксия.",
+      "font_note": "Inter, жирный заголовок",
+      "font": "Inter",
+      "title_style": "plain",
+      "spaced": false,
+      "colors": {
+        "page": "#EDEFF8",
+        "card": "#FFFFFF",
+        "band": "#1C1F40",
+        "band_ink": "#FFFFFF",
+        "section": [
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF"
+        ],
+        "section_ink": "#1C1F40",
+        "tint": [
+          "#F1EDFF",
+          "#F1EDFF",
+          "#F1EDFF"
+        ],
+        "tile": "#FFFFFF",
+        "tile_ink": "#1C1F40",
+        "ink": "#1C1F40",
+        "muted": "#5E66A9",
+        "line": "#E1E4F2",
+        "chart": [
+          "#21D2ED",
+          "#E879F8",
+          "#6266F0",
+          "#A78AF9"
+        ],
+        "positive": "#05758F",
+        "negative": "#B813CF"
+      }
+    },
+    "dash_dark": {
+      "description": "Тёмная панель: тёмно-синие карточки, светящиеся бирюза, индиго и фуксия.",
+      "font_note": "Inter, жирный заголовок",
+      "font": "Inter",
+      "title_style": "plain",
+      "spaced": false,
+      "colors": {
+        "page": "#0A0E21",
+        "card": "#151A35",
+        "band": "#F0F3FF",
+        "band_ink": "#0A0E21",
+        "section": [
+          "#151A35",
+          "#151A35",
+          "#151A35"
+        ],
+        "section_ink": "#F0F3FF",
+        "tint": [
+          "#232A52",
+          "#232A52",
+          "#232A52"
+        ],
+        "tile": "#151A35",
+        "tile_ink": "#F0F3FF",
+        "ink": "#F0F3FF",
+        "muted": "#8D92C2",
+        "line": "#2A3160",
+        "chart": [
+          "#21D2ED",
+          "#E879F8",
+          "#6266F0",
+          "#A78AF9"
+        ],
+        "positive": "#21D2ED",
+        "negative": "#E879F8"
+      }
+    }
+  }
+}

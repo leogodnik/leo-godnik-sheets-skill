@@ -1,0 +1,24 @@
+{
+  "note": "Разрешённые шрифты. google: есть в меню шрифтов Google Таблиц (весь каталог Google Fonts). excel: стоит вместе с Microsoft Office или Windows и Mac. like: чем заменить в Excel. Inter принят по решению Леонида.",
+  "fonts": {
+    "Inter": {"google": true, "excel": true, "like": "Arial"},
+    "Roboto": {"google": true, "excel": false, "like": "Arial"},
+    "Open Sans": {"google": true, "excel": false, "like": "Arial"},
+    "Montserrat": {"google": true, "excel": false, "like": "Arial"},
+    "PT Sans": {"google": true, "excel": false, "like": "Arial"},
+    "PT Serif": {"google": true, "excel": false, "like": "Times New Roman"},
+    "Nunito": {"google": true, "excel": false, "like": "Arial"},
+    "Rubik": {"google": true, "excel": false, "like": "Arial"},
+    "Manrope": {"google": true, "excel": false, "like": "Arial"},
+    "Merriweather": {"google": true, "excel": false, "like": "Times New Roman"},
+    "Arial": {"google": true, "excel": true, "like": "Arial"},
+    "Times New Roman": {"google": true, "excel": true, "like": "Times New Roman"},
+    "Verdana": {"google": true, "excel": true, "like": "Verdana"}
+  },
+  "bad_zero": ["JetBrains Mono", "Fira Code", "Fira Mono", "Source Code Pro", "Roboto Mono", "IBM Plex Mono", "Consolas", "Courier New"],
+  "dropped": {
+    "Georgia": "цифры старого стиля: тройка, четвёрка, пятёрка, семёрка, девятка уходят под строку, ноль похож на маленькую букву о",
+    "Playfair Display": "цифры старого стиля: ряд в колонке прыгает по высоте",
+    "Calibri": "не отрисовалась в проверочном браузере (шрифта нет на этом компьютере), пустой ноль не подтверждён"
+  }
+}
