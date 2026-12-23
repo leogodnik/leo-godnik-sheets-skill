@@ -770,6 +770,9 @@ DATA_TOP_WITH_NOTE = 3  # пометка о демо-данных, отступ,
 CHAR_UNITS = 1.3
 BOLD_UNITS = 1.08
 CELL_PADDING = 2.5  # отступ слева и справа внутри ячейки
+# Кнопка фильтра справа в ячейке шапки: в Google Таблицах она 20–22 px, в Excel около 17 px.
+# Единица ширины колонки около 7 px, так что 3 единицы (~21 px) оставляют место под кнопку.
+FILTER_BUTTON = 3
 WRAP_SLACK = 1.1  # перенос идёт по словам, строки заполняются не до конца
 MIN_GRID_WIDTH = 10
 MAX_COL_WIDTH = 255
@@ -1222,6 +1225,11 @@ def _cell_need(ctx, value, fmt, decimals=None, limit=LONGEST_WORD):
     return _word_need(value, SIZE_BODY, limit=limit)
 
 
+def _filter_reserve(block):
+    """Место под кнопку фильтра в шапке. Фильтр ставится только таблице со строками."""
+    return FILTER_BUTTON if block.get("filter") is True and block["rows"] else 0
+
+
 def _column_needs(ctx, block, column, limit=LONGEST_WORD):
     """Ширины, которые нужны содержимому колонки."""
     key, fmt, decimals = column["key"], column.get("format", "text"), column.get("decimals")
@@ -1444,11 +1452,31 @@ def _grid_widths(ctx, sheet, texts):
     return _individual_widths(ctx, sheet, texts)
 
 
+def _span_sum(widths, col, span):
+    return sum(widths[col - 1:col - 1 + span])
+
+
+def _filter_header_needs(ctx, sheet):
+    """Шапки таблиц с фильтром: слово целиком и место под кнопку справа."""
+    for slot in ctx.slots:
+        if slot.sheet != sheet or slot.block["type"] != "table" or not _filter_reserve(slot.block):
+            continue
+        table = ctx.tables[slot.block["id"]]
+        for column in table.block["columns"]:
+            col, span = table.cols[column["key"]]
+            yield _word_need(_column_title(column), SIZE_BODY, True) + FILTER_BUTTON, col, span
+
+
 def _apply_widths(ctx):
     errors = []
     for sheet, ws in ctx.sheets.items():
         texts = list(_wrapped_texts(ctx, sheet))
         widths = _grid_widths(ctx, sheet, texts)
+        # Кнопкам фильтра место добавляется после раскладки, сверх экрана: у других колонок его не забираем.
+        # Колонка шире не больше чем на FILTER_BUTTON, лист — не больше чем на запас всех кнопок.
+        # Слово длиннее WRAP_WORD в тесной раскладке и так переносится, ему тоже только FILTER_BUTTON.
+        for need, col, span in _filter_header_needs(ctx, sheet):
+            _reach(widths, col, span, min(need, _span_sum(widths, col, span) + FILTER_BUTTON))
         errors += _overflow_errors(widths, texts)
         widths = [math.ceil(w * 100) / 100 for w in widths]  # вверх, иначе самое длинное слово не войдёт
         ctx.column_widths[sheet] = widths
@@ -1492,8 +1520,10 @@ def _merge(ws, row, col, last):
     (ranges.add if isinstance(ranges, set) else ranges.append)(merged)
 
 
-def _put(ctx, ws, row, col, span, value, font, fill=None, align="left", wrap=True, fmt=None, border=None):
-    """Пишет значение в объединение из span колонок и подгоняет высоту строки."""
+def _put(ctx, ws, row, col, span, value, font, fill=None, align="left", wrap=True, fmt=None, border=None,
+         reserve=0):
+    """Пишет значение в объединение из span колонок и подгоняет высоту строки.
+    reserve: сколько ширины справа занято кнопкой фильтра, текст переносится в остаток."""
     last = col + span - 1
     if span > 1:
         _merge(ws, row, col, last)
@@ -1512,7 +1542,8 @@ def _put(ctx, ws, row, col, span, value, font, fill=None, align="left", wrap=Tru
             cell.border = border
     is_text = value is not None and not isinstance(value, (Formula, bool, int, float, datetime))
     text = _as_text(value) if wrap and is_text else ""
-    _grow_row(ws, row, _text_height(text, ctx.span_width(ctx.sheet_key(ws), col, span), font.sz, font.b))
+    room = ctx.span_width(ctx.sheet_key(ws), col, span) - reserve
+    _grow_row(ws, row, _text_height(text, room, font.sz, font.b))
     return anchor
 
 
@@ -1669,6 +1700,7 @@ def _align_for(fmt):
 
 def _render_table_row(ctx, ws, table, row, values, font, fill=None, border=None):
     """values: key -> значение. Числа не переносятся, любой текст переносится."""
+    reserve = _filter_reserve(table.block) if row == table.header_row else 0
     for column in table.block["columns"]:
         key, fmt = column["key"], column.get("format", "text")
         col, span = table.cols[key]
@@ -1677,7 +1709,7 @@ def _render_table_row(ctx, ws, table, row, values, font, fill=None, border=None)
         _put(ctx, ws, row, col, span, value, font, fill=fill, align=_align_for(fmt),
              wrap=is_text or fmt not in NUMERIC_FORMATS,
              fmt=_number_format(fmt, ctx.currency, ctx.lang, column.get("decimals")),
-             border=border)
+             border=border, reserve=reserve)
 
 
 def _render_table(ctx, slot):

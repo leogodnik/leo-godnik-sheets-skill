@@ -357,6 +357,9 @@ def _letter(value, label, what):
     return value.upper()
 
 
+MAX_RING_ROWS = 4  # в палитре стиля 4 цвета: у кольца с 5 строками цвета долей повторятся
+
+
 def _is_row(x):
     return type(x) is int and 1 <= x <= LAST_ROW
 
@@ -397,6 +400,10 @@ def check_charts(charts, sheets, cells_of):
         if not (_is_row(first) and _is_row(last)) or first > last:
             raise _bad("у %s строки данных first_row и last_row должны быть целыми числами от 1, "
                        "и первая не больше последней" % label)
+        if kind == "doughnut" and last - first + 1 > MAX_RING_ROWS:
+            raise _bad("у %s вид doughnut (кольцо), у него не больше %d строк: в палитре стиля %d цвета, а сейчас "
+                       "строк %d (%d–%d); для такого числа строк возьми bar"
+                       % (label, MAX_RING_ROWS, MAX_RING_ROWS, last - first + 1, first, last))
         if header is not None and header >= first:
             raise _bad("у %s строка шапки (%d) должна стоять выше строк данных (%d–%d)" % (label, header, first, last))
         cells = cells_of(sheet)

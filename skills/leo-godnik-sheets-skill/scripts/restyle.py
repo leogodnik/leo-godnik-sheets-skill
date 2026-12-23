@@ -24,12 +24,17 @@
 """
 import argparse
 import colorsys
+import errno
 import json
 import math
 import os
 import re
+import shutil
+import stat
 import sys
 import tempfile
+import time
+import zipfile
 from collections import Counter, namedtuple
 from html import unescape
 from pathlib import Path
@@ -37,8 +42,8 @@ from xml.parsers import expat
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from build_sheet import (LINE_HEIGHT, MAX_DECIMALS, MAX_ROW_HEIGHT, ROW_PADDING, SIZE_BODY,  # noqa: E402
-                         _text_height, _whole_need, _word_need, load_themes)
+from build_sheet import (FILTER_BUTTON, LINE_HEIGHT, MAX_DECIMALS, MAX_ROW_HEIGHT, ROW_PADDING,  # noqa: E402
+                         SIZE_BODY, _text_height, _whole_need, _word_need, load_themes)
 from check_copy import MIN_COL_WIDTH, MIN_ROW_HEIGHT, compare  # noqa: E402
 from sheet_style import (MIN_TEXT_CONTRAST, StyleError, check_style, contrast, fit_color,  # noqa: E402
                          load_style, resolve_font)
@@ -53,7 +58,16 @@ ID_WORDS = {
     "год", "года", "годы", "году", "номер", "номера", "номеру", "код", "кода", "коды",
     "артикул", "артикула", "артикулы", "инн", "кпп", "счёт", "счет", "счёта", "счета",
     "телефон", "телефона", "телефоны", "тел", "индекс", "индекса", "id",
+    # номера документов: «Заказ», «№ договора», «Чек», «Накладная» — без пробелов, как в самих документах
+    "заказ", "заказа", "заказы", "договор", "договора", "договоры", "чек", "чека", "чеки",
+    "накладная", "накладной", "накладные", "документ", "документа", "заявка", "заявки",
+    "order", "invoice",
 }
+AMOUNT_WORDS = {  # слово суммы перевешивает номер: «Сумма заказа», «Оплата по счёту» — это суммы
+    "сумма", "суммы", "сумму", "стоимость", "цена", "оплата", "оплачено", "выручка", "итого", "всего",
+    "остаток", "долг", "руб", "рублей", "amount", "total", "price",
+}
+MIN_SEPARATED = 1000    # подряд идущие целые от тысячи без слова в шапке — номера (заказы, чеки)
 ID_DIGITS = 9           # целые числа от 9 знаков — номера (ИНН, телефоны, счета)
 YEARS = (1900, 2100)    # целые в этих пределах без слова «год» в шапке — сомнение
 MAX_TITLE_GAP = 2       # пустых строк между заголовком и таблицей
@@ -84,6 +98,16 @@ def parse_range(ref):
     r1, c1 = parse_cell(a)
     r2, c2 = parse_cell(b) if b else (r1, c1)
     return min(r1, r2), min(c1, c2), max(r1, r2), max(c1, c2)
+
+
+def _decimals(value):
+    """Сколько знаков после запятой нужно числу, чтобы показать его без округления (до MAX_DECIMALS + 1).
+
+    Хвост двоичной дроби не считается: 0.1 + 0.2 = 0.30000000000000004 — это один знак."""
+    for d in range(MAX_DECIMALS + 1):
+        if abs(round(value, d) - value) <= 1e-9 * max(1.0, abs(value)):
+            return d
+    return MAX_DECIMALS + 1
 
 
 def range_ref(r1, c1, r2, c2):
@@ -540,7 +564,9 @@ class _Sheet:
             if not nums or not all(self.book.is_general(x.style) for x in nums):
                 continue  # нет чисел или формат задан человеком
             head = " ".join(self.text(r, c) for r in range(rect[0], rect[0] + hdr)).lower()
-            if "№" in head or ID_WORDS & set(re.findall(r"[a-zа-яё]+", head)):
+            words = set(re.findall(r"[a-zа-яё]+", head))
+            amount = bool(AMOUNT_WORDS & words)
+            if not amount and ("№" in head or ID_WORDS & words):
                 continue
             values = [x.value for x in nums if x.kind == "num"]
             ints = [v for v in values if v == int(v)]
@@ -554,10 +580,29 @@ class _Sheet:
                     self.notes.append("Колонка %s похожа на номера строк: пробелы между разрядами не добавлены."
                                       % letter)
                     continue
+                if (not amount and len(values) >= 3 and values[0] >= MIN_SEPARATED
+                        and all(b - a == 1 for a, b in zip(values, values[1:]))):
+                    self.notes.append("Колонка %s похожа на номера документов (идут подряд): пробелы между "
+                                      "разрядами не добавлены." % letter)
+                    continue
             if not values:
                 self.notes.append("В колонке %s формулы ещё не посчитаны: показываю два знака после запятой."
                                   % letter)
-            out[letter] = 0 if values and len(ints) == len(values) else 2
+                out[letter] = 2
+                continue
+            if len(ints) == len(values):
+                out[letter] = 0
+                continue
+            if all(abs(v) < 1 for v in values):
+                self.notes.append("В колонке %s все числа меньше единицы (похоже на доли или ставки): формат "
+                                  "оставлен прежним, чтобы не потерять знаки после запятой." % letter)
+                continue
+            need = max(_decimals(v) for v in values)
+            if need > MAX_DECIMALS:
+                self.notes.append("В колонке %s есть числа больше чем с %d знаками после запятой: формат "
+                                  "оставлен прежним, чтобы их не округлить." % (letter, MAX_DECIMALS))
+                continue
+            out[letter] = max(need, 2)  # дробные суммы — хотя бы с копейками: 1 234,50
         return out
 
     # выделения
@@ -593,8 +638,76 @@ class _Sheet:
         return all(b - a == 2 for a, b in zip(full, full[1:]))
 
 
+# --- размер файла и временные копии ---
+
+# Оформление держит в памяти все ячейки исходника и копии. Замер на сервере (8 ядер, 15 ГБ): листы
+# в 11,7 МБ (24 000 строк по 12 колонок) — разметка 6 с и 0,4 ГБ, копия 17 с и 0,9 ГБ; 13,7 МБ
+# (20 000 строк по 15 колонок, треть — текст) — копия 20 с и 1,0 ГБ; 15,2 МБ (36 000 строк по 12 колонок
+# мелких чисел) — разметка 10 с, копия 24 с и 1,25 ГБ; 19,5 МБ — копия 30 с и 1,4 ГБ; 50 000 строк
+# по 20 колонок — 61 с и 2,7 ГБ. Поэтому крупнее 15 МБ файл отклоняется сразу, ещё до чтения.
+MAX_SHEET_BYTES = 15_000_000    # распакованные части с разметкой (листы, общие строки, стили)
+BYTES_PER_CELL = 50             # для оценки «сколько это ячеек» в сообщении человеку
+TEMP_PREFIX = ".restyle_"
+STALE_AGE = 120                 # временная копия старше этого (секунды) осталась от прерванного запуска
+
+
+def _check_size(path):
+    """Отказ по размеру до чтения файла: считаются распакованные части с разметкой листов."""
+    try:
+        with zipfile.ZipFile(path) as z:
+            size = sum(i.file_size for i in z.infolist() if i.filename.lower().endswith(".xml"))
+    except (OSError, zipfile.BadZipFile, ValueError, RuntimeError, NotImplementedError):
+        return  # не архив или не читается: причину назовёт open_package
+    if size > MAX_SHEET_BYTES:
+        raise Unsupported(
+            "Таблица слишком большая для оформления: её листы занимают %s МБ, а оформить можно до %d МБ "
+            "(примерно %d тысяч заполненных ячеек)." % (("%.1f" % (size / 1e6)).replace(".", ","),
+                                                        MAX_SHEET_BYTES // 1_000_000,
+                                                        MAX_SHEET_BYTES // BYTES_PER_CELL // 1000),
+            "Исходный файл не изменён. Разделите таблицу на несколько файлов поменьше или оставьте в копии "
+            "только нужные листы и оформите их по очереди.")
+
+
+def _drop_stale(folder):
+    """Убрать временные копии, оставшиеся в папке от прерванных запусков. Свежие не трогать:
+    они могут принадлежать запуску, который идёт сейчас."""
+    now = time.time()
+    try:
+        found = list(Path(folder).glob(TEMP_PREFIX + "*.xlsx"))
+    except OSError:
+        return
+    for p in found:
+        try:
+            if p.is_file() and not p.is_symlink() and now - p.stat().st_mtime > STALE_AGE:
+                p.unlink()
+        except OSError:
+            pass
+
+
+def _move(tmp, dst, mode):
+    """Перенести проверенную копию на её место. Между дисками — через временный файл рядом с `dst`,
+    чтобы под именем `dst` никогда не лежала недописанная копия."""
+    os.chmod(tmp, mode)
+    try:
+        os.replace(tmp, dst)
+        return
+    except OSError as e:
+        if e.errno != errno.EXDEV:
+            raise
+    fd, side = tempfile.mkstemp(prefix=TEMP_PREFIX, suffix=".xlsx", dir=str(Path(dst).resolve().parent))
+    os.close(fd)
+    try:
+        shutil.copyfile(tmp, side)
+        os.chmod(side, mode)
+        os.replace(side, dst)
+    finally:
+        if os.path.exists(side):
+            os.unlink(side)
+
+
 def inspect(path):
     """Разметка готовой таблицы для оформления (см. описание в начале файла)."""
+    _check_size(path)
     pkg = open_package(path)
     try:
         book = Book(pkg)
@@ -1171,11 +1284,24 @@ def _cell_text(cell, book, decimals):
     return str(cell.value or "")
 
 
+def _table_filters(pkg, part):
+    """Диапазоны фильтров таблиц Excel листа: у таблицы с кнопками фильтра есть autoFilter."""
+    out = []
+    for r in pkg.rels(part):
+        if r.type.endswith("/table") and not r.external and r.target in pkg.names():
+            f = next((t for t in tags(pkg.read(r.target)) if t.name == "autoFilter" and t.depth == 1), None)
+            if f is not None and "ref" in f.attrs:
+                out.append(parse_range(f.attrs["ref"]))
+    return out
+
+
 class _SheetLook:
     """Оформление одного листа по его разметке."""
 
-    def __init__(self, book, look, data, plan):
+    def __init__(self, book, look, data, plan, filters=()):
+        """filters: диапазоны фильтров таблиц Excel на листе; фильтр самого листа найдёт scan."""
         self.book, self.look, self.data = book, look, data
+        self.filters = list(filters)
         self.titles = [_rect(r) for r in plan.get("titles", [])]
         self.tables = []
         for t in plan.get("tables", []):
@@ -1219,6 +1345,8 @@ class _SheetLook:
                     self.sheet_data = t
                 elif t.name == "sheetFormatPr":
                     self.format_pr = t.attrs
+                elif t.name == "autoFilter" and "ref" in t.attrs:
+                    self.filters.append(parse_range(t.attrs["ref"]))
             elif t.name == "sheetView" and t.depth == 2:
                 self.views.append(t)
             elif t.name == "mergeCell" and "ref" in t.attrs:
@@ -1327,6 +1455,10 @@ class _SheetLook:
                 units[k] = (_word_need if header else _whole_need)(text, size, bold)
             return units[k]
 
+        def button(r, c):
+            """В верхней строке фильтра справа стоит его кнопка: тексту ячейки остаётся меньше места."""
+            return FILTER_BUTTON if any(f[0] == r and f[1] <= c <= f[3] for f in self.filters) else 0
+
         for row_tag, rnum, cells in self.rows:
             line = []
             for t, c, cell in cells:
@@ -1337,7 +1469,7 @@ class _SheetLook:
                 if base in TABLE_ROLES and text and (rnum, c) not in wide and c not in hidden_cols:
                     bold = base in ("header", "total")
                     by_word = base == "header" or self.look.wraps(self._style_of(t))
-                    w = min(measure(text, SIZE_BODY, bold, by_word), MAX_WIDTH)
+                    w = min(measure(text, SIZE_BODY, bold, by_word) + button(rnum, c), MAX_WIDTH)
                     if w > need.get(c, 0):
                         need[c] = w
             roles.append(line)
@@ -1453,6 +1585,8 @@ class _SheetLook:
         if not wrap or not text:
             return SIZE_BODY * LINE_HEIGHT + ROW_PADDING
         width = sum(width_of(x, widths) for x in range(m[1], m[3] + 1)) if m else width_of(c, widths)
+        if any(f[0] == rnum and f[1] <= c <= f[3] for f in self.filters):
+            width -= FILTER_BUTTON
         return _text_height(text, width, SIZE_BODY, role in ("header", "total"))
 
     def cols_xml(self, old_cols, widths, default_w):
@@ -1487,8 +1621,9 @@ class _SheetLook:
 def apply(source, plan, style, out, target="google", charts=None):
     """Оформленная копия `source` по разметке `plan` и стилю `style` в `out`; фразы для человека.
 
-    Копия пишется во временный файл рядом с `out`, сверяется с исходником (`compare`) и только
-    потом получает своё имя. При любом расхождении копии нет, а `Unsupported` объясняет причину."""
+    Копия пишется во временный файл в системной временной папке, сверяется с исходником (`compare`)
+    и только потом переносится на место `out` с правами исходника; прежний файл `out` заменяется.
+    При любом расхождении копии нет, а `Unsupported` объясняет причину."""
     src, dst = Path(source), Path(out)
     if dst.resolve() == src.resolve() or (dst.exists() and src.exists() and os.path.samefile(dst, src)):
         raise Unsupported("Копию нельзя записать поверх исходного файла.",
@@ -1498,6 +1633,9 @@ def apply(source, plan, style, out, target="google", charts=None):
     errors = check_style(style)
     if errors:
         raise Unsupported("Стиль не подходит: " + " ".join(errors), "Выберите другой стиль.")
+    _drop_stale(dst.resolve().parent)
+    _drop_stale(tempfile.gettempdir())
+    _check_size(src)
     pkg = open_package(src)
     sheets = {s.name: s for s in pkg.sheets()}
     _check_plan(plan, set(sheets))
@@ -1536,7 +1674,7 @@ def apply(source, plan, style, out, target="google", charts=None):
             ref = sheets[s["name"]]
             if not ref.part or ref.part not in pkg.names() or "worksheet" not in pkg.content_type(ref.part):
                 continue
-            sheet = _SheetLook(book, look, pkg.read(ref.part), s)
+            sheet = _SheetLook(book, look, pkg.read(ref.part), s, _table_filters(pkg, ref.part))
             data, _ = sheet.run()
             pkg.replace(ref.part, data)
             n_tables += len(sheet.tables)
@@ -1554,7 +1692,8 @@ def apply(source, plan, style, out, target="google", charts=None):
     except Exception:  # копии нет, исходник не тронут: о сбое честно, без «файл повреждён»
         raise Unsupported("Не получилось оформить копию, исходный файл не изменён.",
                           "Пришлите этот ответ и файл автору навыка.") from None
-    fd, tmp = tempfile.mkstemp(prefix=".restyle_", suffix=".xlsx", dir=str(dst.resolve().parent))
+    mode = stat.S_IMODE(os.stat(src).st_mode)
+    fd, tmp = tempfile.mkstemp(prefix=TEMP_PREFIX, suffix=".xlsx")
     os.close(fd)
     try:
         pkg.save(tmp)
@@ -1563,7 +1702,7 @@ def apply(source, plan, style, out, target="google", charts=None):
             shown = " ".join(problems[:5]) + (" …и ещё %d." % (len(problems) - 5) if len(problems) > 5 else "")
             raise Unsupported("Оформленная копия не совпала с исходником, поэтому копии нет. " + shown,
                               "Исходный файл не изменён. Пришлите этот ответ автору навыка.")
-        os.replace(tmp, dst)
+        _move(tmp, dst, mode)
     finally:
         if os.path.exists(tmp):
             os.unlink(tmp)
@@ -1584,7 +1723,7 @@ def apply(source, plan, style, out, target="google", charts=None):
 
 def _cmd_inspect(args):
     src, out = Path(args.source), Path(args.out)
-    if out.resolve() == src.resolve():
+    if out.resolve() == src.resolve() or (out.exists() and src.exists() and os.path.samefile(out, src)):
         raise Unsupported("Разметку нельзя записать поверх исходного файла.",
                           "Укажите для разметки другое имя, например plan.json.")
     plan = inspect(src)
@@ -1610,7 +1749,9 @@ def _cmd_apply(args):
         try:
             style = load_style(args.style_file)
         except StyleError as e:
-            raise Unsupported(str(e), "Сохраните стиль заново или выберите готовый.") from None
+            ready = list(load_themes()["themes"])
+            raise Unsupported(str(e), "Сохраните стиль заново или выберите один из %d готовых: %s."
+                              % (len(ready), ", ".join(ready))) from None
     else:
         themes = load_themes()["themes"]
         if args.style not in themes:
